@@ -40,8 +40,17 @@ the icon and a version block from `assets/c64uv.rc` (windres, in the
 `TARGET=win32` Makefile branch; SDL uses the exe's first icon as the
 window icon on Windows).
 `packaging/aur/PKGBUILD` builds from the GitHub tag tarball, so it can only
-reference tags that already contain the packaging files; bump `pkgver` and
-`sha256sums` on release (the release workflow builds the .pkg.tar.zst from
+reference tags that already contain the packaging files. A release is three
+steps, because main only takes pull requests: `tools/release.sh X.Y.Z` opens
+the pull request that bumps `C64UV_VERSION` in src/main.c; `tools/release.sh
+--tag X.Y.Z` tags main after the merge and pushes the tag;
+`tools/release.sh --checksum X.Y.Z` opens the pull request with `pkgver` and
+the tag tarball's `sha256sums` in the PKGBUILD, which is then copied to the
+AUR. Never tag by hand and never move a tag. The rules on GitHub are files:
+`.github/rulesets/main.json` (no deletion, no force-push, pull requests
+only, `build-test` must pass) and `tags.json` (`v*` tags cannot be deleted
+or moved); `tools/protect.sh` applies them. simplex and superfar carry the
+same files and scripts: change all three together. (the release workflow builds the .pkg.tar.zst from
 the pushed tag itself, overriding pkgver, so a stale PKGBUILD never blocks
 it; a manual run with the `tag` input does the same for an existing
 release). `SDL_SetAppMetadata` identifier and the desktop

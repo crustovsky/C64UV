@@ -1,5 +1,5 @@
 {
-  "name": "protect-main",
+  "name": "main",
   "target": "branch",
   "enforcement": "active",
   "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
@@ -14,7 +14,7 @@
       "required_review_thread_resolution": false,
       "allowed_merge_methods": ["merge", "squash", "rebase"]}},
     {"type": "required_status_checks", "parameters": {
-      "strict_required_status_check_policy": false,
+      "strict_required_status_checks_policy": false,
       "required_status_checks": [{"context": "build-test"}]}}
   ]
 }
