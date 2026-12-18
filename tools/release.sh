@@ -53,14 +53,25 @@ release)
 tag)
     [ -z "$(git tag -l "v$ver")" ] || die "v$ver already exists"
     [ "$(version)" = "$ver" ] || die "main says version $(version), not $ver: is the release merged and pulled?"
+    # The tag publishes what it points at: only a commit CI has passed.
+    head="$(git rev-parse HEAD)"
+    ci="$(gh run list --workflow ci.yml --commit "$head" --event push --json conclusion -q '.[0].conclusion')" \
+        || die "cannot ask GitHub for the CI run of $head"
+    [ "$ci" = success ] || die "CI for $(git rev-parse --short HEAD) on main is '${ci:-not there or still running}', not success"
     git tag -a "v$ver" -m "$name v$ver"
     git push -q origin "v$ver"
     echo "tagged and pushed v$ver; when the release is up: tools/release.sh --checksum $ver"
     ;;
 checksum)
     [ -n "$(git tag -l "v$ver")" ] || die "there is no tag v$ver"
-    sum="$(curl -fsSL "$url/archive/refs/tags/v$ver.tar.gz" | sha256sum | cut -d' ' -f1)" || die "cannot fetch the tag tarball"
-    [ "$sum" != "$(printf '' | sha256sum | cut -d' ' -f1)" ] || die "the tag tarball came back empty (is the repository public?)"
+    # To a file, and looked at, before it is hashed: in a pipe only the
+    # hashing is checked, and a download cut midway has a checksum too.
+    tarball="$(mktemp)"
+    trap 'rm -f "$tarball"' EXIT
+    curl -fsSL -o "$tarball" "$url/archive/refs/tags/v$ver.tar.gz" || die "cannot fetch the tag tarball (is the repository public?)"
+    [ -s "$tarball" ] || die "the tag tarball came back empty (is the repository public?)"
+    gzip -t "$tarball" 2>/dev/null || die "the tag tarball is cut short or is not a tarball"
+    sum="$(sha256sum "$tarball" | cut -d' ' -f1)"
     git checkout -q -b "pkgbuild-$ver"
     sed -i "s/^pkgver=.*/pkgver=$ver/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sums=.*/sha256sums=('$sum')/" "$pkgbuild"
     git diff --quiet && { git checkout -q main; git branch -q -D "pkgbuild-$ver"; die "the PKGBUILD already has it"; }

@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# It builds and tests what it checks out, and writes nothing back.
+permissions:
+  contents: read
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
