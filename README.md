@@ -240,6 +240,10 @@ release](https://github.com/crustovsky/C64UV/releases/latest):
   (the Linux build pins the stream's ARP prime to the LAN interface;
   Windows sends a plain ping).
 
+`SHA256SUMS` on the release lists all three: with it beside what you
+downloaded, `sha256sum -c --ignore-missing SHA256SUMS` says whether the
+file arrived whole.
+
 From source: `make`, then `make install` (respects `DESTDIR` and `PREFIX`,
 default `/usr`) installs the binary, desktop entry and icon; `makepkg -si`
 in `packaging/aur` builds the Arch package locally (e.g. on aarch64). Set

@@ -43,7 +43,9 @@ window icon on Windows).
 reference tags that already contain the packaging files. A release is three
 steps, because main only takes pull requests: `tools/release.sh X.Y.Z` opens
 the pull request that bumps `C64UV_VERSION` in src/main.c; `tools/release.sh
---tag X.Y.Z` tags main after the merge and pushes the tag;
+--tag X.Y.Z` tags main after the merge and pushes the tag (release.yml
+then builds the three files and, last, attaches `SHA256SUMS`, written by
+`tools/checksums.sh` from the files downloaded back off the release);
 `tools/release.sh --checksum X.Y.Z` opens the pull request with `pkgver` and
 the tag tarball's `sha256sums` in the PKGBUILD, which is then copied to the
 AUR. Never tag by hand and never move a tag. The rules on GitHub are files:
