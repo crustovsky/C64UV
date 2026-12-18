@@ -13,7 +13,22 @@ permissions:
   contents: write
 
 jobs:
+  # The rules forbid moving and deleting tags, not making them: a tag on a
+  # branch nobody reviewed must not become a release.
+  on-main:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0  # main too, to see that the tag is on it
+      - name: Check that the tag is on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main \
+            || { echo "the tag is not on main: a release is tagged by tools/release.sh --tag" >&2; exit 1; }
+
   linux-static:
+    needs: on-main
     if: ${{ !inputs.tag }}
     # oldest supported LTS runner = broadest glibc compatibility
     runs-on: ubuntu-22.04
@@ -100,6 +115,7 @@ jobs:
   # DLL next to the exe). Unverified on real hardware until a Windows
   # tester reports back; see CLAUDE.md roadmap 1.
   windows:
+    needs: on-main
     if: ${{ !inputs.tag }}
     runs-on: ubuntu-latest
     env:
@@ -162,6 +178,7 @@ jobs:
           path: c64uv-*-windows-x86_64.zip
 
   arch-package:
+    needs: on-main
     runs-on: ubuntu-latest
     container: archlinux:latest
     env:
