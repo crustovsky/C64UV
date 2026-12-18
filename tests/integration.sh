@@ -574,6 +574,38 @@ echo "exit with the host gone took $ms ms"
 [ "$ms" -lt 3000 ]
 echo "exit with host gone test passed"
 
+# ----------------------------------------------------------------- checksums
+# tools/checksums.sh, the step release.yml runs: one line per release file
+# of this version, by name alone, checkable where the files sit; a release
+# file that is missing fails it and leaves no list behind.
+
+rel="$out/rel"
+mkdir "$rel"
+ver=$(sed -n 's/^#define C64UV_VERSION "\(.*\)"/\1/p' src/main.c)
+echo linux > "$rel/c64uv-v$ver-linux-x86_64.tar.gz"
+echo windows > "$rel/c64uv-v$ver-windows-x86_64.zip"
+echo arch > "$rel/c64uv-$ver-1-x86_64.pkg.tar.zst"
+tools/checksums.sh "$rel" > /dev/null
+[ "$(wc -l < "$rel/SHA256SUMS")" = 3 ]
+if grep -q / "$rel/SHA256SUMS"; then echo "SHA256SUMS names a path" >&2; exit 1; fi
+(cd "$rel" && sha256sum -c --quiet --ignore-missing SHA256SUMS)
+echo changed > "$rel/c64uv-v$ver-windows-x86_64.zip"
+if (cd "$rel" && sha256sum -c --quiet SHA256SUMS) 2> /dev/null > /dev/null; then
+    echo "a changed file passed the check" >&2; exit 1
+fi
+rm "$rel/SHA256SUMS" "$rel/c64uv-v$ver-windows-x86_64.zip"
+if tools/checksums.sh "$rel" > /dev/null 2>&1; then
+    echo "checksums.sh passed without the Windows zip" >&2; exit 1
+fi
+[ ! -e "$rel/SHA256SUMS" ]
+# another version's files (a manual run for an existing tag)
+echo linux > "$rel/c64uv-v9.9.9-linux-x86_64.tar.gz"
+echo windows > "$rel/c64uv-v9.9.9-windows-x86_64.zip"
+echo arch > "$rel/c64uv-9.9.9-1-x86_64.pkg.tar.zst"
+tools/checksums.sh "$rel" 9.9.9 > /dev/null
+[ "$(grep -c 9.9.9 "$rel/SHA256SUMS")" = 3 ]
+echo "checksums test passed"
+
 # ---------------------------------------------------------------------- help
 # --help must print the shared binding table (same rows the F10 overlay
 # renders), so a missing row here means the overlay lost it too.

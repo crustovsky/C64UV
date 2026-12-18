@@ -221,3 +221,35 @@ jobs:
         with:
           name: c64uv-arch-package
           path: packaging/aur/c64uv-*.pkg.tar.zst
+
+  # Last, over what the release really holds: the files are downloaded
+  # again, compared with the digests GitHub took when they were uploaded,
+  # and listed in SHA256SUMS by tools/checksums.sh. A manual run for an
+  # existing tag ends here too, since it replaces the pacman package.
+  checksums:
+    needs: [linux-static, windows, arch-package]
+    # The two builds are skipped in a manual run for a tag; none may fail.
+    if: ${{ !cancelled() && needs.arch-package.result == 'success' && !contains(needs.*.result, 'failure') && (inputs.tag || startsWith(github.ref, 'refs/tags/')) }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the release files
+        run: |
+          mkdir dist
+          gh release download "$TAG" --dir dist --pattern 'c64uv-*'
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[]
+            | select(.name | startswith("c64uv-")) | select(.digest != null)
+            | "\(.digest | ltrimstr("sha256:"))  \(.name)"' > uploaded.sums
+          cat uploaded.sums
+          (cd dist && sha256sum -c --quiet ../uploaded.sums)
+
+      - name: Write SHA256SUMS and attach it
+        run: |
+          tools/checksums.sh dist "${TAG#v}"
+          cat dist/SHA256SUMS
+          gh release upload "$TAG" dist/SHA256SUMS --clobber
